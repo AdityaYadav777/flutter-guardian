@@ -1,18 +1,123 @@
-# Flutter Guardian
+<div align="center">
 
-An intelligent Flutter project auditor that detects security vulnerabilities, memory leaks, performance bottlenecks, architectural problems, and code-quality issues, then proposes safe, testable improvements.
+# 🛡️ Flutter Guardian
 
-Works with AI IDEs that support Agent Skills, including Cursor, Claude Code, OpenAI Codex, GitHub Copilot, Windsurf, Gemini CLI, Continue, Trae, and OpenCode.
+### AI Flutter Code Auditor for Security, Memory Leaks, Performance, and Architecture
 
-## Install
+**Flutter Guardian** is an open-source **AI IDE skill** that reviews a Flutter and Dart project like a senior Flutter developer and application security engineer. It finds hardcoded secrets, authentication risks, undisposed controllers, widget rebuild waste, weak architecture, and state-management bugs, then proposes safe, testable fixes.
 
-### Fastest: one command for every supported IDE
+[![GitHub stars](https://img.shields.io/github/stars/AdityaYadav777/flutter-guardian?style=for-the-badge&logo=github&color=gold)](https://github.com/AdityaYadav777/flutter-guardian/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/AdityaYadav777/flutter-guardian?style=for-the-badge&logo=github)](https://github.com/AdityaYadav777/flutter-guardian/network/members)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+[![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)](https://flutter.dev)
+[![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-blueviolet?style=for-the-badge)](https://github.com/AdityaYadav777/flutter-guardian)
+
+[Install](#-installation) · [Features](#-features) · [Commands](#-audit-commands) · [How it works](#-how-it-works) · [FAQ](#-faq)
+
+</div>
+
+---
+
+## 📌 Table of contents
+
+- [Why Flutter Guardian](#-why-flutter-guardian)
+- [Features](#-features)
+- [Supported AI IDEs](#-supported-ai-ides)
+- [Installation](#-installation)
+- [Audit commands](#-audit-commands)
+- [How it works](#-how-it-works)
+- [Sample health report](#-sample-health-report)
+- [Project structure](#-project-structure)
+- [Tools used](#-tools-used)
+- [FAQ](#-faq)
+- [Contributing](#-contributing)
+- [License](#-license)
+
+---
+
+## 💡 Why Flutter Guardian
+
+Most AI coding assistants can write Flutter widgets. Fewer can **audit an entire Flutter app** for production issues.
+
+Flutter Guardian turns Cursor, Claude Code, GitHub Copilot, Codex, Windsurf, and other Agent Skill IDEs into a **Flutter code health, security, and performance reviewer**. It is built for:
+
+- Flutter security audits
+- Dart memory leak and lifecycle checks
+- Flutter performance optimization
+- Clean Architecture and SOLID reviews
+- Riverpod, Bloc, Provider, and GetX audits
+- One-command install from GitHub
+
+> Analyze the project. Report issues with evidence. Apply only approved fixes.
+
+---
+
+## ✨ Features
+
+| Area | What Flutter Guardian checks |
+|---|---|
+| 🔐 **Security auditing** | Hardcoded API keys, passwords, tokens, auth flaws, TLS issues, insecure storage, Android/iOS config, Firebase rules, Supabase RLS |
+| 🧠 **Memory leak detection** | Undisposed `TextEditingController`, `ScrollController`, `AnimationController`, `StreamSubscription`, `Timer`, `FocusNode`, listeners, and async work after dispose |
+| ⚡ **Performance optimization** | Extra rebuilds, missing `const`, slow `ListView`/`GridView`, heavy `build()` work, large images, extra API calls, main-isolate blocking |
+| 🧱 **Code quality** | SOLID, Clean Architecture, separation of concerns, error handling, null safety, duplication, large classes, unused dependencies |
+| 🔄 **State management** | Riverpod lifecycles, Bloc/Cubit misuse, GetX reactive issues, Provider rebuilds, duplicated state, bad async state handling |
+| 🗄️ **Database and API** | N+1 requests, missing pagination, inefficient SQLite queries, weak caching, missing request cancellation |
+| 📊 **Professional reports** | Security, quality, performance, and memory scores with Critical / High / Medium / Low findings |
+| 🛠️ **Safe fixes** | Three-stage workflow: analyze, report, then optimize only after approval |
+
+### Security
+
+- Finds secrets in Dart, Gradle, plist, env, and CI files
+- Reviews login, logout, token storage, and route guards
+- Flags `http://` APIs, certificate bypasses, and cleartext traffic
+- Checks Firebase `allow read, write: if true` and missing Supabase RLS
+- Redacts secrets in reports and tells you to rotate exposed credentials
+
+### Memory and lifecycle
+
+- Understands **ownership**: a child widget must not dispose a parent-owned controller
+- Detects controllers created in `build()`
+- Flags streams, timers, observers, and listeners that are never released
+- Warns when `setState` or `BuildContext` is used after `await` without a `mounted` check
+
+### Performance
+
+- Distinguishes **theoretical** cleanup from **measured** jank
+- Recommends `ListView.builder`, image caching, pagination, and isolates only when they fit
+- Uses Flutter DevTools and profiling guidance instead of guessing that complex code is slow
+
+---
+
+## 🧩 Supported AI IDEs
+
+Flutter Guardian follows the open **Agent Skills** format (`SKILL.md`), so one install works across popular AI coding tools.
+
+| IDE / agent | Support |
+|---|---|
+| Cursor | ✅ |
+| Claude Code | ✅ |
+| OpenAI Codex | ✅ |
+| GitHub Copilot | ✅ |
+| Windsurf | ✅ |
+| Gemini CLI | ✅ |
+| Continue | ✅ |
+| Trae | ✅ |
+| OpenCode | ✅ |
+
+---
+
+## 🚀 Installation
+
+Restart the IDE after installing, then open any Flutter project.
+
+### One command for every supported IDE
 
 ```bash
 npx skills add AdityaYadav777/flutter-guardian -g -y --all
 ```
 
-This needs Node.js. `-g` installs it for your user account so every Flutter project can use it.
+Requires Node.js. `-g` installs Flutter Guardian for your user account.
 
 ### Windows PowerShell
 
@@ -26,7 +131,7 @@ irm https://raw.githubusercontent.com/AdityaYadav777/flutter-guardian/main/insta
 curl -fsSL https://raw.githubusercontent.com/AdityaYadav777/flutter-guardian/main/install.sh | bash
 ```
 
-### From a clone
+### Clone from GitHub
 
 ```bash
 git clone https://github.com/AdityaYadav777/flutter-guardian.git
@@ -40,43 +145,161 @@ Install into the current Flutter project only:
 python install.py --project
 ```
 
-Restart the IDE after installing.
+### Requirements
 
-## Use
+- An AI IDE with Agent Skills support
+- Python 3 for the bundled scanners
+- Flutter / Dart SDK recommended for `flutter analyze`, tests, and dependency checks
 
-Open a Flutter project and ask the agent to audit it, or use:
+---
 
-- `/audit-all`
-- `/audit-security`
-- `/audit-memory`
-- `/audit-performance`
-- `/audit-quality`
-- `/audit-state`
-- `/optimize-flutter`
-- `/fix-security`
+## 🧭 Audit commands
 
-The agent analyzes the project, writes a scored report, and applies fixes only after you approve them.
+| Command | Purpose |
+|---|---|
+| `/audit-all` | Full Flutter project health audit |
+| `/audit-security` | Security vulnerabilities and secret scanning |
+| `/audit-memory` | Memory leaks and widget lifecycle |
+| `/audit-performance` | Rebuilds, lists, images, APIs, isolates |
+| `/audit-quality` | Architecture and Dart code quality |
+| `/audit-state` | Riverpod, Bloc, Provider, GetX |
+| `/optimize-flutter` | Apply approved performance and quality fixes |
+| `/fix-security` | Apply approved security fixes |
 
-## What gets installed
+You can also ask in plain language: *“Audit this Flutter app for memory leaks and security issues.”*
 
-The skill is copied into the standard skill folders for each IDE, including:
+---
 
-- `~/.agents/skills/flutter-guardian` (shared by Cursor, Codex, Copilot, and others)
-- `~/.cursor/skills/flutter-guardian`
-- `~/.claude/skills/flutter-guardian`
-- `~/.codex/skills/flutter-guardian`
-- `~/.copilot/skills/flutter-guardian`
+## 🔁 How it works
 
-Python 3 is needed to run the bundled scanners. Flutter/Dart tools are used when they are already installed.
-
-## Update
-
-```bash
-npx skills update -g
+```mermaid
+flowchart LR
+    A[Analyze project] --> B[Run scanners and Flutter tools]
+    B --> C[Write scored report]
+    C --> D{Fixes approved?}
+    D -->|Yes| E[Apply safe changes]
+    E --> F[Format, analyze, test]
+    D -->|No| G[Stop after report]
 ```
 
-Or run the installer again.
+1. **Analyze** — Read the Flutter project, detect architecture, and run scanners.
+2. **Report** — List findings with severity, evidence, impact, and a recommended fix.
+3. **Optimize** — Apply only approved changes, then run regression checks.
 
-## License
+Flutter Guardian does **not** invent CVEs, reprint secrets, or claim a runtime memory leak from static analysis alone.
 
-MIT
+---
+
+## 📋 Sample health report
+
+Illustrative example, not a real scan:
+
+```text
+Flutter project health report     86/100
+Security                          78/100
+Code quality                      90/100
+Performance                       84/100
+Memory safety                     92/100
+
+Critical  2
+High      4
+Medium    8
+Low       5
+```
+
+Each finding includes file path, line evidence, severity, confidence, and a recommended fix.
+
+---
+
+## 🗂️ Project structure
+
+```text
+flutter-guardian/
+├── README.md
+├── install.py
+├── install.ps1
+├── install.sh
+└── skills/
+    └── flutter-guardian/
+        ├── SKILL.md
+        ├── rules/
+        │   ├── security/
+        │   ├── memory/
+        │   ├── performance/
+        │   ├── code-quality/
+        │   └── state-management/
+        ├── scripts/
+        └── templates/
+```
+
+---
+
+## 🧰 Tools used
+
+| Tool | Purpose |
+|---|---|
+| `flutter analyze` | Dart and Flutter static analysis |
+| `dart fix --dry-run` | Automated fix discovery |
+| `dart format` | Formatting checks |
+| `flutter pub outdated` | Dependency updates |
+| pub.dev | Package and advisory research |
+| Flutter DevTools | Memory, CPU, frames, rebuilds |
+| `flutter test` | Regression checks after fixes |
+| Bundled Python scanners | Secrets, lifecycle, dependencies, code smells |
+
+---
+
+## ❓ FAQ
+
+### What is Flutter Guardian?
+
+Flutter Guardian is an AI IDE skill for **Flutter code review, security auditing, memory leak detection, and performance optimization**.
+
+### Does it work only in Cursor?
+
+No. It works in Cursor, Claude Code, Codex, GitHub Copilot, Windsurf, and other IDEs that support `SKILL.md` agent skills.
+
+### Can it automatically change my app?
+
+Only after you approve fixes with `/optimize-flutter` or `/fix-security`. The default audit is read-only.
+
+### Can static analysis prove memory leaks?
+
+No. Missing `dispose()` calls are strong lifecycle findings, but some leaks need tests or Flutter DevTools profiling.
+
+### Is this a replacement for `flutter analyze`?
+
+No. Flutter Guardian uses `flutter analyze` and then adds security, lifecycle, architecture, and performance review on top.
+
+---
+
+## 🤝 Contributing
+
+Issues and pull requests are welcome on [GitHub](https://github.com/AdityaYadav777/flutter-guardian).
+
+1. Fork the repository
+2. Create a feature branch
+3. Keep skill rules portable across IDEs
+4. Open a pull request with a clear description
+
+---
+
+## ⭐ Support
+
+If Flutter Guardian helps your Flutter workflow, star the repo so more developers can find it.
+
+**Repository:** [https://github.com/AdityaYadav777/flutter-guardian](https://github.com/AdityaYadav777/flutter-guardian)
+
+---
+
+## 📄 License
+
+Released under the [MIT License](LICENSE).
+
+<div align="center">
+
+**Flutter Guardian** · Flutter security audit · Dart memory leak detection · AI code review skill
+
+Made for Flutter developers who want safer, faster, cleaner apps.
+
+</div>
