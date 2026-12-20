@@ -46,6 +46,9 @@ def main() -> int:
     assert "SEC-GOOGLE-KEY" in ids(security), security
     assert "SEC-HARDCODED-SECRET" in ids(security), security
     assert "SEC-FIREBASE-OPEN" in ids(security), security
+    assert "SEC-SUPABASE-NOT-VERIFIED" in ids(security), security
+    assert security["stats"]["coverage"]["supabase_rls"] == "not_verified", security
+    assert security["stats"]["coverage"]["firebase_rules"] == "inspected", security
     blob = evidence_blob(security)
     assert "AIzaSyA-fixture-key-not-real-000000000" not in blob
     assert "super-secret-password" not in blob
@@ -60,6 +63,27 @@ def main() -> int:
         if item["id"] == "MEM-UNDISPOSED" and item["file"] == "lib/injected_child.dart"
     ]
     assert injected_undisposed == [], injected_undisposed
+    riverpod_findings = [
+        item for item in memory["findings"] if item["file"] == "lib/riverpod_lifecycle.dart"
+    ]
+    riverpod_ids = {item["id"] for item in riverpod_findings}
+    assert "MEM-RIVERPOD-UNDISPOSED" in riverpod_ids, riverpod_findings
+    leaky_lines = [
+        item["evidence"]
+        for item in riverpod_findings
+        if item["id"] == "MEM-RIVERPOD-UNDISPOSED"
+    ]
+    assert any("TextEditingController" in line for line in leaky_lines), leaky_lines
+    assert not any(
+        item["id"] == "MEM-LISTEN-UNSTORED" and "ref.listen" in item["evidence"]
+        for item in riverpod_findings
+    ), riverpod_findings
+    disposed_ok = [
+        item
+        for item in riverpod_findings
+        if item["id"] == "MEM-RIVERPOD-UNDISPOSED" and item["line"] <= 10
+    ]
+    assert disposed_ok == [], disposed_ok
 
     assert "PERF-LISTVIEW-CHILDREN" in ids(quality), quality
     assert "PERF-JSON-IN-BUILD" in ids(quality), quality

@@ -1,8 +1,22 @@
 # Firebase and Supabase security
 
+## Coverage first
+
+Say where you looked. Repo files and the live dashboard are different surfaces.
+
+| What you found | Report result |
+|---|---|
+| Rules or SQL policies in the repo | Inspected. Cite the file paths. |
+| Client uses Firebase or Supabase, but rules/policies are not in the repo | **Not verified**. They may exist only in the dashboard. |
+| No Firebase or Supabase usage | Not applicable |
+
+Never write "nothing found" or "no rule issues" when the policy files were not in the repo. That reads as an all-clear. Use **Not verified** and list the missing paths, for example `firestore.rules`, `storage.rules`, `supabase/migrations/*.sql`.
+
+Ask the user to confirm dashboard rules. Do not invent policy contents.
+
 ## Firebase
 
-Inspect `firestore.rules`, `storage.rules`, `database.rules.json`, and client writes.
+Inspect `firestore.rules`, `storage.rules`, `database.rules.json`, and client writes. If those files are missing, stop at **Not verified** for Firebase authorization.
 
 Flag:
 
@@ -23,7 +37,7 @@ Also validate field types and forbid privilege fields (`role`, `isAdmin`) from c
 
 ## Supabase
 
-Inspect SQL migrations, docs, and client usage.
+Inspect SQL migrations, docs, and client usage. If the Flutter app uses Supabase and the repo has no SQL, migrations, or policy files, mark RLS as **Not verified**. Dashboard-only policies are common and invisible to a repo scan.
 
 Flag:
 

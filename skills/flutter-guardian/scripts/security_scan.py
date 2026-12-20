@@ -312,6 +312,71 @@ def scan_file(path: Path, root: Path, findings: list[Finding]) -> None:
             )
 
 
+FIREBASE_RULE_NAMES = {"firestore.rules", "storage.rules", "database.rules.json"}
+FIREBASE_MARKERS = ("firebase_core", "cloud_firestore", "firebase_auth", "package:cloud_firestore", "FirebaseFirestore")
+SUPABASE_MARKERS = ("supabase_flutter", "package:supabase", "Supabase.instance")
+
+
+def project_text_blob(root: Path) -> str:
+    chunks: list[str] = []
+    pubspec = root / "pubspec.yaml"
+    if pubspec.exists():
+        chunks.append(read_text(pubspec) or "")
+    lib = root / "lib"
+    search_root = lib if lib.exists() else root
+    for path in iter_files(search_root, suffixes={".dart"}):
+        chunks.append(read_text(path) or "")
+    return "\n".join(chunks)
+
+
+def collect_coverage(root: Path) -> dict:
+    names = {path.name.lower() for path in iter_files(root)}
+    sql_files = [rel(path, root) for path in iter_files(root, suffixes={".sql"})]
+    blob = project_text_blob(root)
+    firebase_used = any(marker in blob for marker in FIREBASE_MARKERS)
+    supabase_used = any(marker in blob for marker in SUPABASE_MARKERS)
+    firebase_rules = sorted(name for name in FIREBASE_RULE_NAMES if name in names)
+    return {
+        "firebase_used": firebase_used,
+        "firebase_rule_files": firebase_rules,
+        "firebase_rules": "inspected" if firebase_rules else ("not_verified" if firebase_used else "not_applicable"),
+        "supabase_used": supabase_used,
+        "supabase_sql_files": sql_files,
+        "supabase_rls": "inspected" if sql_files else ("not_verified" if supabase_used else "not_applicable"),
+    }
+
+
+def add_coverage_findings(root: Path, coverage: dict, findings: list[Finding]) -> None:
+    if coverage["firebase_rules"] == "not_verified":
+        findings.append(
+            Finding(
+                id="SEC-FIREBASE-NOT-VERIFIED",
+                severity="info",
+                confidence="not_verified",
+                category="coverage",
+                title="Firebase security rules were not found in the repository",
+                file=".",
+                line=1,
+                evidence="Looked for firestore.rules, storage.rules, and database.rules.json",
+                recommendation="Mark Firebase rules as Not verified. Do not report 'nothing found'. Ask for the dashboard rules.",
+            )
+        )
+    if coverage["supabase_rls"] == "not_verified":
+        findings.append(
+            Finding(
+                id="SEC-SUPABASE-NOT-VERIFIED",
+                severity="info",
+                confidence="not_verified",
+                category="coverage",
+                title="Supabase RLS policies were not found in the repository",
+                file=".",
+                line=1,
+                evidence="Looked for *.sql migrations and policy files; none were present",
+                recommendation="Mark Supabase RLS as Not verified. Dashboard-only policies are not an all-clear.",
+            )
+        )
+
+
 def main(argv: list[str]) -> int:
     root = project_root_from_argv(argv)
     findings: list[Finding] = []
@@ -324,7 +389,9 @@ def main(argv: list[str]) -> int:
             continue
         scanned += 1
         scan_file(path, root, findings)
-    emit("security_scan", root, findings, {"files_scanned": scanned})
+    coverage = collect_coverage(root)
+    add_coverage_findings(root, coverage, findings)
+    emit("security_scan", root, findings, {"files_scanned": scanned, "coverage": coverage})
     return 0
 
 

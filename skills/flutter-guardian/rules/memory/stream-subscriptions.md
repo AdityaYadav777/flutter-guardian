@@ -9,6 +9,12 @@
 - Broadcast streams listened to from widgets that can unmount
 - Firebase, WebSocket, connectivity, or BLE listeners started in `initState` and never cancelled
 
+## Do not flag
+
+- `ref.listen` / `ref.listenManual` — these are Riverpod listeners, not raw `Stream.listen`
+- Subscriptions cancelled in `ref.onDispose`, Bloc `close()`, or GetX `onClose()`
+- `StreamProvider` that returns a stream and lets Riverpod cancel it
+
 ## Ownership
 
 - The object that called `listen` cancels the subscription

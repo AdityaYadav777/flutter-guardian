@@ -14,7 +14,7 @@
 
 | Finding | Reason |
 |---|---|
-| Title | Needs approval, product decision, credential rotation, or larger refactor |
+| Title | Needs approval, product decision, credential rotation, larger refactor, or the resource is already managed by Riverpod/Bloc/Provider |
 
 ## Regression checks
 

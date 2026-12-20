@@ -20,7 +20,8 @@ Dispose only what this object owns.
 | Parent passes `controller` into a child | Parent |
 | Child uses `widget.controller` | Child does **not** dispose |
 | Optional injected controller; child creates a fallback | Child disposes only the fallback |
-| Provider / Riverpod / Bloc owns the controller | That owner, not random widgets |
+| Provider / Riverpod / Bloc owns the controller | That owner, via `dispose`, `ref.onDispose`, `close()`, or `onClose` |
+| Riverpod `autoDispose` provider creates the controller | The provider, not the watching widget |
 
 ## Flag
 
@@ -36,6 +37,8 @@ Dispose only what this object owns.
 - Injected controllers
 - `const` widgets with no controllers
 - Ephemeral controllers documented as disposed by a helper that is actually called
+- Controllers created in a Riverpod provider and disposed in `ref.onDispose`
+- Widgets that only read a provider or parent controller
 
 ## Fix pattern
 

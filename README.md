@@ -261,7 +261,15 @@ No. It works in Cursor, Claude Code, Codex, GitHub Copilot, Windsurf, and other 
 
 ### Can it automatically change my app?
 
-Only after you approve fixes with `/optimize-flutter` or `/fix-security`. The default audit is read-only.
+Only after you approve fixes with `/optimize-flutter` or `/fix-security`. The default audit is read-only. It will not silently rewrite Riverpod providers or other state-management code.
+
+### What if Supabase or Firebase rules are only in the dashboard?
+
+The report must say where it looked. If the policies are not in the repo, that surface is **Not verified**. Flutter Guardian will not call that "nothing found", because missing files are not proof that the backend is safe.
+
+### How does it avoid Riverpod false positives?
+
+Controllers and streams owned by a provider can be released with `ref.onDispose` or `autoDispose`. A widget that only watches that provider should not add its own `dispose()`. Scanner hits are confirmed in source before they become findings.
 
 ### Can static analysis prove memory leaks?
 

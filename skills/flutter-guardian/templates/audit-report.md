@@ -5,6 +5,17 @@
 **Tools run:** `<flutter analyze, scanners, ...>`
 **Tools skipped:** `<reason>`
 
+## Coverage
+
+| Surface | Looked in | Result |
+|---|---|---|
+| Flutter / Dart source | `lib/`, `test/` | Inspected |
+| Android / iOS config | manifest, plist, gradle | Inspected / Not present |
+| Firebase rules | repo rule files or dashboard | Inspected / **Not verified** |
+| Supabase RLS and policies | SQL migrations or dashboard | Inspected / **Not verified** |
+
+If a backend is used and its rules are not in the repo, write **Not verified**. Do not write "nothing found".
+
 ## Scores
 
 | Category | Score |
@@ -30,7 +41,7 @@ Scores come from confirmed report findings only. Omit a category that was out of
 
 ### [SEVERITY] Short title
 
-- **Confidence:** Confirmed | Likely | Theoretical
+- **Confidence:** Confirmed | Likely | Theoretical | Not verified
 - **Category:** Security | Memory | Performance | Code quality | State management
 - **Evidence:** `path/to/file.dart:LINE`
 - **Impact:** What goes wrong for users, security, or maintainability
@@ -43,7 +54,7 @@ Scores come from confirmed report findings only. Omit a category that was out of
 
 ## Lifecycle and ownership notes
 
-List resources inspected and whether ownership was local or injected.
+List resources inspected and whether ownership was local, injected, or managed by Riverpod `autoDispose` / `ref.onDispose`, Bloc `close()`, or GetX `onClose()`. Record discarded false positives in one line each.
 
 ## Performance notes
 

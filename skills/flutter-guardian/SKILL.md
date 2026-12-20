@@ -38,7 +38,7 @@ Use a three-stage workflow:
 2. Report: Identify problems with evidence, severity, and suggested fixes.
 3. Optimize: Apply approved fixes and run regression checks.
 
-Never skip Analyze. Never start Optimize unless the user asked to apply fixes or approved specific findings.
+Never skip Analyze. Never start Optimize unless the user asked to apply fixes or approved specific findings. Never rewrite Riverpod, Bloc, Provider, or GetX code unless that exact finding was approved. A silent provider rewrite is a defect, even if the new code looks cleaner.
 
 ### 1. Analyze
 
@@ -53,6 +53,7 @@ Audit Progress:
 - [ ] Run Flutter Guardian scanners
 - [ ] Read the rule files for this command
 - [ ] Inspect ownership, lifecycle, and trust boundaries by hand
+- [ ] Record every surface inspected and every surface that could not be inspected
 ```
 
 Confirm the Flutter project root first. If `pubspec.yaml` is missing, stop and say the folder is not a Flutter project.
@@ -85,6 +86,15 @@ python "$SKILL_DIR/scripts/code_quality_scan.py" <project-root>
 On Windows, `python` or `py -3` is typical. On macOS/Linux, `python3` is typical. Use absolute paths so the scanners work from any IDE and any project root.
 
 Scanner findings are leads. Confirm each lead in source before reporting it. Discard false positives with a one-line reason in working notes. Do not dump raw scanner JSON at the user.
+
+False-positive checks are mandatory before a memory or state finding is reported:
+
+- Riverpod `autoDispose`, `ref.onDispose`, Bloc `close()`, Provider `dispose`, and GetX `onClose` are valid release paths
+- `ref.listen` is not a `Stream.listen` leak
+- A widget that reads a provider-owned controller does not need its own `dispose()`
+- Do not "fix" a provider by adding a manual `dispose()` on a widget that does not own the resource
+
+If disposal is managed by the state-management library, drop the scanner lead.
 
 Read every rule file required by the command before writing the report:
 
@@ -119,8 +129,8 @@ Use [templates/audit-report.md](templates/audit-report.md) for the report and [t
 Every finding needs:
 
 - Severity: Critical, High, Medium, or Low
-- Confidence: Confirmed, Likely, or Theoretical
-- Evidence: file path, line, and the relevant code
+- Confidence: Confirmed, Likely, Theoretical, or Not verified
+- Evidence: file path, line, and the relevant code. For backend rules, also say where you looked.
 - Impact
 - Recommended fix
 - Whether the fix is safe to apply automatically
@@ -133,6 +143,17 @@ Evidence rules:
 - Do not claim code is slow merely because it looks complicated
 - Prefer Flutter DevTools, profile mode, and `flutter test` when a performance claim needs measurement
 - Label missing `const`, extra rebuilds, and similar items as Theoretical unless rebuild scope or jank is evidenced
+- If Firebase rules, Supabase policies, or other controls live only in a dashboard and are not in the repo, mark that surface **Not verified**. Never write "nothing found", "no issues", or "secure" for a surface you could not inspect. "Nothing found" is an all-clear. **Not verified** is not.
+
+Every security or full audit must include a coverage table:
+
+| Surface | Looked in | Result |
+|---|---|---|
+| App Dart / platform config | repo paths | Inspected |
+| Firebase rules | `firestore.rules` or dashboard | Inspected or Not verified |
+| Supabase RLS / policies | SQL migrations or dashboard | Inspected or Not verified |
+
+If the repo uses Supabase or Firebase and the rules are absent, Security cannot be treated as fully reviewed. Do not award a clean Security result for unverified backend policy.
 
 Severity guide:
 
@@ -141,7 +162,7 @@ Severity guide:
 - Medium: rebuild waste on hot paths, missing pagination, weak error handling, outdated dependencies with known risk
 - Low: style, naming, missing const on cold widgets, minor duplication
 
-Score each category from 100 using only reported findings:
+Score each category from 100 using only reported findings. Do not score **Not verified** coverage gaps as vulnerabilities. If backend rules were not inspected, qualify the Security score and say it covers repo surfaces only:
 
 - Critical: −15
 - High: −8
@@ -159,7 +180,7 @@ If DevTools, tests, or a tool did not run, say so. An illustrative sample score 
 
 1. Show the report first unless the user already approved specific findings
 2. Apply the smallest safe change that fixes the issue
-3. Preserve ownership: a child must not dispose a controller owned by a parent
+3. Preserve ownership: a child must not dispose a controller owned by a parent, provider, bloc, or `autoDispose` callback
 4. Do not rotate, revoke, or publish secrets; tell the user to rotate exposed credentials
 5. Do not rewrite architecture unless the user asked for that refactor
 6. Run `dart format`, `flutter analyze`, and `flutter test` when available
@@ -177,6 +198,9 @@ Do not flag:
 
 - `widget.controller` or constructor-injected controllers disposed by the child
 - Controllers owned by a parent `State`, Form, or state-management object
+- Riverpod resources released in `ref.onDispose`, including `autoDispose` providers
+- Bloc/Cubit resources released in `close()`
+- GetX resources released in `onClose()`
 - Framework-owned objects documented as not requiring disposal
 
 Do flag:

@@ -1,5 +1,26 @@
 # Riverpod
 
+## False positives
+
+Riverpod often owns disposal. Do not require a widget `dispose()` for a provider-owned object.
+
+Valid release paths:
+
+- `ref.onDispose(() => controller.dispose())`
+- `ref.onDispose(controller.dispose)`
+- `ref.onDispose(subscription.cancel)`
+- `Provider.autoDispose` / `Notifier` lifetime that already registers `onDispose`
+
+Do not flag:
+
+- `ref.listen` as a leaked `Stream.listen`
+- A `ConsumerWidget` that uses `ref.watch` and a controller from the provider
+- Missing `autoDispose` on an intentionally long-lived session provider
+
+Do flag a provider that creates a controller, socket, or subscription and never registers `ref.onDispose`.
+
+Never rewrite providers, add `autoDispose`, or move controllers during an audit unless the user approved that finding.
+
 ## Flag
 
 - Providers recreated because they are declared inside `build()`

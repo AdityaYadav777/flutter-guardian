@@ -47,7 +47,7 @@ ASSIGN_RE = re.compile(
 WIDGET_FIELD_RE = re.compile(
     r"(?:final\s+)?(" + "|".join(DISPOSE_TYPES) + r")(?:<[^>;]+>)?\??\s+(\w+)\s*;"
 )
-LISTEN_NO_STORE_RE = re.compile(r"\.listen\s*\(")
+LISTEN_NO_STORE_RE = re.compile(r"(?<!ref)\.listen\s*\(")
 ADD_LISTENER_RE = re.compile(r"\.addListener\s*\(")
 REMOVE_LISTENER_RE = re.compile(r"\.removeListener\s*\(")
 ADD_OBSERVER_RE = re.compile(r"addObserver\s*\(")
@@ -93,6 +93,30 @@ def widget_injected_names(masked: str, spans: list[tuple[str, str, int, int, int
 def state_widget_name(extends: str) -> str | None:
     match = re.search(r"State<\s*(\w+)\s*>", extends)
     return match.group(1) if match else None
+
+
+def on_dispose_bodies(masked_body: str) -> str:
+    chunks: list[str] = []
+    for match in re.finditer(r"(?:ref\.)?onDispose\s*\(", masked_body):
+        start = match.end()
+        depth = 1
+        i = start
+        while i < len(masked_body) and depth:
+            if masked_body[i] == "(":
+                depth += 1
+            elif masked_body[i] == ")":
+                depth -= 1
+            i += 1
+        chunks.append(masked_body[match.start() : i])
+    return "\n".join(chunks)
+
+
+def resource_released(field_name: str, release: str, body: str, release_body: str) -> bool:
+    call = rf"\b{re.escape(field_name)}\s*\.\s*{release}\s*\("
+    tear_off = rf"onDispose\s*\(\s*{re.escape(field_name)}\s*\.\s*{release}\s*\)"
+    if re.search(call, release_body) or re.search(tear_off, body):
+        return True
+    return "onDispose" in body and bool(re.search(call, body))
 
 
 def method_body(masked_body: str, method: str) -> str:
@@ -149,14 +173,27 @@ def scan_dart(path: Path, root: Path, text: str, findings: list[Finding]) -> Non
                         recommendation="Create controllers on State or another owner with a dispose path. Widget instances are recreated.",
                     )
 
-        if not (is_state or "ChangeNotifier" in extends or "Cubit" in extends or "Bloc" in extends or "GetxController" in extends):
+        is_managed_owner = any(
+            token in extends
+            for token in (
+                "ChangeNotifier",
+                "Cubit",
+                "Bloc",
+                "GetxController",
+                "Notifier",
+                "AsyncNotifier",
+            )
+        )
+        if not (is_state or is_managed_owner):
             continue
+
+        release_body = release_body + on_dispose_bodies(body)
 
         for field_name, field_type in owned.items():
             if field_name in injected_names:
                 continue
             release = DISPOSE_TYPES[field_type]
-            released = bool(re.search(rf"\b{field_name}\s*\.\s*{release}\s*\(", release_body))
+            released = resource_released(field_name, release, body, release_body)
             if released:
                 continue
             field_match = re.search(rf"\b{field_name}\b", body)
@@ -270,6 +307,73 @@ def scan_dart(path: Path, root: Path, text: str, findings: list[Finding]) -> Non
                 line=line,
                 evidence=snippet_for_line(text, line),
                 recommendation="After await, return if !mounted before touching UI or controllers.",
+            )
+
+    scan_riverpod_scopes(path, root, text, masked, findings)
+
+
+PROVIDER_SCOPE_RE = re.compile(
+    r"\b(?:Provider|FutureProvider|StreamProvider|NotifierProvider|AsyncNotifierProvider)\b"
+    r"(?:\.autoDispose)?(?:\.family)?"
+)
+
+
+def scan_riverpod_scopes(path: Path, root: Path, text: str, masked: str, findings: list[Finding]) -> None:
+    if "riverpod" not in text:
+        return
+    for match in PROVIDER_SCOPE_RE.finditer(masked):
+        open_paren = masked.find("(", match.end() - 1)
+        if open_paren == -1:
+            continue
+        depth = 0
+        end = -1
+        for i in range(open_paren, len(masked)):
+            if masked[i] == "(":
+                depth += 1
+            elif masked[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    end = i
+                    break
+        if end == -1:
+            continue
+        scope = masked[open_paren : end + 1]
+        created = list(ASSIGN_RE.finditer(scope))
+        created.extend(CREATE_IN_BUILD_RE.finditer(scope))
+        if not created:
+            continue
+        release_scope = scope + on_dispose_bodies(scope)
+        for item in created:
+            field_type = item.group(2) if item.lastindex and item.lastindex >= 2 else item.group(1)
+            field_name = item.group(1) if item.re is ASSIGN_RE else ""
+            release = DISPOSE_TYPES.get(field_type)
+            if not release:
+                continue
+            if field_name and resource_released(field_name, release, scope, release_scope):
+                continue
+            if not field_name and (
+                re.search(rf"\.\s*{release}\s*\(", release_scope) or "onDispose" in scope
+            ):
+                continue
+            line = line_at(masked, open_paren + item.start())
+            already = any(
+                finding.id == "MEM-RIVERPOD-UNDISPOSED"
+                and finding.file == rel(path, root)
+                and finding.line == line
+                for finding in findings
+            )
+            if already:
+                continue
+            add(
+                findings,
+                id="MEM-RIVERPOD-UNDISPOSED",
+                severity="high",
+                confidence="likely",
+                title=f"Riverpod provider creates {field_type} without ref.onDispose",
+                file=rel(path, root),
+                line=line,
+                evidence=snippet_for_line(text, line),
+                recommendation="Register ref.onDispose to release the controller or subscription. Do not dispose it from a watching widget.",
             )
 
 
